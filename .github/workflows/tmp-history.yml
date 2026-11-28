@@ -1,0 +1,10 @@
+name: tmp history dump
+on: push
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for id in CID_A_261_Athena_Commando_M_Headband CID_A_262_Athena_Commando_M_HeadbandK CID_A_263_Athena_Commando_M_HeadbandS CID_A_264_Athena_Commando_F_HeadbandS CID_A_432_Athena_Commando_M_Ensemble CID_A_433_Athena_Commando_M_EnsembleSnake CID_A_434_Athena_Commando_M_EnsembleMaroon CID_A_435_Athena_Commando_F_Ensemble; do
+            curl -s "https://fortnite-api.com/v2/cosmetics/br/$id?responseFlags=4" | jq -r '"HIST " + .data.name + ": " + ((.data.shopHistory // []) | map(.[0:10]) | join(","))'
+          done
