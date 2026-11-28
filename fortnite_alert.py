@@ -14,7 +14,8 @@ from urllib.request import Request, urlopen
 
 
 SHOP_FEED = "https://fortnite-api.com/v2/shop?language=en"
-COSMETIC_FEED = "https://fortnite-api.com/v2/cosmetics/br/{}?language=en"
+# responseFlags=4 asks fortnite-api.com to include each cosmetic's shopHistory.
+COSMETIC_FEED = "https://fortnite-api.com/v2/cosmetics/br/{}?language=en&responseFlags=4"
 OFFICIAL_SHOP = "https://www.fortnite.com/item-shop"
 NARUTO_OUTFIT_IDS = {
     "CID_A_261_Athena_Commando_M_Headband",
