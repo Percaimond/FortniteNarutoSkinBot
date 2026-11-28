@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 
 
 SHOP_FEED = "https://fortnite-api.com/v2/shop?language=en"
+COSMETIC_FEED = "https://fortnite-api.com/v2/cosmetics/br/{}?language=en"
 OFFICIAL_SHOP = "https://www.fortnite.com/item-shop"
 NARUTO_OUTFIT_IDS = {
     "CID_A_261_Athena_Commando_M_Headband",
@@ -144,6 +145,33 @@ def naruto_offers(entries):
     return list(offers)
 
 
+def last_seen_lines(rotation):
+    """One line per Naruto outfit with the last shop date before today's rotation."""
+    seen = {}
+    for outfit_id in sorted(NARUTO_OUTFIT_IDS):
+        try:
+            data = request_json(COSMETIC_FEED.format(outfit_id), "Fortnite cosmetics feed").get("data") or {}
+        except (AlertError, AttributeError):
+            continue
+        dates = []
+        for value in data.get("shopHistory") or []:
+            try:
+                day = datetime.fromisoformat(str(value).replace("Z", "+00:00")).date()
+            except ValueError:
+                continue
+            if day < rotation:
+                dates.append(day)
+        name = data.get("name") or outfit_id
+        if dates:
+            last = max(dates)
+            seen[name] = f"• {name} — {last:%d %b %Y} ({(rotation - last).days} days ago)"
+        else:
+            seen[name] = f"• {name} — no earlier shop date found"
+    if not seen:
+        return ["Last shop dates are unavailable right now."]
+    return ["Last time in the shop (before today)", *seen.values()]
+
+
 def featured_sections(entries):
     sections = {}
     for entry in entries:
@@ -168,6 +196,8 @@ def test_message(rotation, entries, matches):
         "",
         *naruto,
         "",
+        *last_seen_lines(rotation),
+        "",
         "Featured outfit lines",
         *featured_sections(entries),
         "",
@@ -177,8 +207,8 @@ def test_message(rotation, entries, matches):
 
 def send_message(token, chat_id, text):
     # Telegram permits up to 4096 characters per text message.
-    if len(text) > 1900:
-        text = text[:1850].rsplit("\n", 1)[0] + f"\n…\n{OFFICIAL_SHOP}"
+    if len(text) > 3900:
+        text = text[:3850].rsplit("\n", 1)[0] + f"\n…\n{OFFICIAL_SHOP}"
     telegram_request(token, "sendMessage", {
         "chat_id": chat_id,
         "text": text,
@@ -191,10 +221,14 @@ def run_check(token, chat_id, *, test=False):
     matches = naruto_offers(entries)
 
     if test:
-        send_message(token, chat_id, test_message(rotation, entries, matches))
-        print("Current shop test message sent.")
+        text = test_message(rotation, entries, matches)
+        send_message(token, chat_id, text)
+        print(text, "", "Current shop test message sent.", sep="\n")
     elif matches:
-        body = "\n".join([f"Naruto is in the Fortnite Item Shop today ({rotation} UTC)!", "", *matches, "", OFFICIAL_SHOP])
+        body = "\n".join([
+            f"Naruto is in the Fortnite Item Shop today ({rotation} UTC)!", "", *matches, "",
+            *last_seen_lines(rotation), "", OFFICIAL_SHOP,
+        ])
         send_message(token, chat_id, body)
         print("Naruto found. Telegram message sent.")
     else:
